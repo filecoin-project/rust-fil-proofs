@@ -41,7 +41,7 @@ jobs:
         run: cargo fmt --all -- --check
 
   test_release:
-    runs-on: ['self-hosted', 'linux', 'x64', '4xlarge']
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-release-${{ strategy.job-index }}/env=production/cpu=16/ram=32/family=c6a+c7a/image=ubuntu24-full-x64/volume=128gb:gp3
     name: Test in release mode
     strategy:
       matrix:
@@ -94,7 +94,7 @@ jobs:
         run: cargo test --release --workspace -- ignored --nocapture
 
   test_no_default_features:
-    runs-on: ['self-hosted', 'linux', 'x64', '2xlarge']
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-no-default-features/env=production/cpu=8/ram=16/family=c6a+c7a/image=ubuntu24-full-x64/volume=128gb:gp3
     name: Test without default features
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,14 +116,14 @@ jobs:
         run: cargo test --release --workspace --no-default-features
 
   build_gpu:
-    runs-on: ['self-hosted', 'linux', 'x64', '2xlarge']
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-build-gpu/env=production/cpu=8/ram=16/family=c6a+c7a/image=ubuntu24-full-x64/volume=128gb:gp3
     name: Build with various GPU support enabled
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install required packages
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends --yes libhwloc-dev nvidia-cuda-toolkit ocl-icd-opencl-dev
+          sudo apt-get install --no-install-recommends --yes gcc-12 g++-12 libhwloc-dev nvidia-cuda-toolkit ocl-icd-opencl-dev
 
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
@@ -135,7 +135,7 @@ jobs:
         run: CC=gcc-12 CXX=g++-12 NVCC_PREPEND_FLAGS='-ccbin /usr/bin/g++-12' cargo build --workspace --no-default-features --features cuda-supraseal
 
   test_gpu:
-    runs-on: ['self-hosted', 'linux', 'x64', 'xlarge+gpu']
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-gpu-${{ strategy.job-index }}/env=production/family=g6e.xlarge/image=ubuntu24-gpu-x64/spot=false/volume=128gb:gp3
     name: Test on GPUs
     strategy:
       matrix:
@@ -148,26 +148,14 @@ jobs:
       NEPTUNE_CUDA_NVCC_ARGS: --fatbin --gpu-architecture=sm_75 --generate-code=arch=compute_75,code=sm_75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # TODO: Move the driver installation to the AMI.
-      # https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/install-nvidia-driver.html
-      # https://www.nvidia.com/en-us/drivers/
-      - name: Install CUDA drivers
+      - name: Verify the GPU and CUDA toolchain
         run: |
-          curl -L -o nvidia-driver-local-repo-ubuntu2404-570.148.08_1.0-1_amd64.deb https://us.download.nvidia.com/tesla/570.148.08/nvidia-driver-local-repo-ubuntu2404-570.148.08_1.0-1_amd64.deb
-          sudo dpkg -i nvidia-driver-local-repo-ubuntu2404-570.148.08_1.0-1_amd64.deb
-          sudo cp /var/nvidia-driver-local-repo-ubuntu2404-570.148.08/nvidia-driver-local-*-keyring.gpg /usr/share/keyrings/
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends --yes cuda-drivers
-          rm nvidia-driver-local-repo-ubuntu2404-570.148.08_1.0-1_amd64.deb
-      - name: Load NVIDIA kernel modules and verify GPU
-        run: |
-          sudo modprobe nvidia
-          sudo modprobe nvidia-uvm
-          nvidia-smi || echo "WARNING: nvidia-smi failed, GPU may not be available"
+          nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+          nvcc --version
       - name: Install required packages
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends --yes libhwloc-dev nvidia-cuda-toolkit ocl-icd-opencl-dev
+          sudo apt-get install --no-install-recommends --yes gcc-12 g++-12 libhwloc-dev ocl-icd-opencl-dev
 
       - name: Download the proof params
         uses: ./.github/actions/proof-params-download
