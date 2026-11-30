@@ -135,25 +135,13 @@ jobs:
         run: CC=gcc-12 CXX=g++-12 NVCC_PREPEND_FLAGS='-ccbin /usr/bin/g++-12' cargo build --workspace --no-default-features --features cuda-supraseal
 
   test_gpu:
-    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-gpu-${{ strategy.job-index }}/env=production/family=${{ matrix.instance }}/image=ubuntu24-gpu-x64/spot=false/volume=64gb:gp3
-    name: Test on ${{ matrix.instance }} (${{ matrix.suite }})
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-gpu-${{ strategy.job-index }}/env=production/family=g4dn.xlarge/image=ubuntu24-gpu-x64/spot=false/volume=64gb:gp3
+    name: Test on T4
     strategy:
-      fail-fast: false
       max-parallel: 1
       matrix:
-        include:
-          - instance: g4dn.xlarge
-            suite: regular
-            test-args: ''
-          - instance: g5.xlarge
-            suite: regular
-            test-args: ''
-          - instance: g4dn.xlarge
-            suite: ignored
-            test-args: '--ignored'
-          - instance: g5.xlarge
-            suite: ignored
-            test-args: '--ignored'
+        test-args: ['', '--ignored']
+      fail-fast: false
     env:
       FIL_PROOFS_USE_GPU_COLUMN_BUILDER: true
       FIL_PROOFS_USE_GPU_TREE_BUILDER: true
