@@ -135,10 +135,9 @@ jobs:
         run: CC=gcc-12 CXX=g++-12 NVCC_PREPEND_FLAGS='-ccbin /usr/bin/g++-12' cargo build --workspace --no-default-features --features cuda-supraseal
 
   test_gpu:
-    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-gpu-${{ strategy.job-index }}/env=production/family=g5.xlarge/image=ubuntu24-gpu-x64/spot=false/volume=64gb:gp3
-    name: Test on A10G
+    runs-on: runs-on=${{ github.run_id }}-${{ github.run_attempt }}-test-gpu-${{ strategy.job-index }}/env=production/family=g6e.xlarge+g6.xlarge+g5.xlarge+g4dn.xlarge/image=ubuntu24-gpu-x64/spot=false/volume=64gb:gp3
+    name: Test on GPUs
     strategy:
-      max-parallel: 1
       matrix:
         test-args: ['', '--ignored']
       fail-fast: false
