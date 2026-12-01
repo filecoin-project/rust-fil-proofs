@@ -13,7 +13,7 @@ byte-slice-cast.workspace = true
 
 [dev-dependencies]
 # Sorted alphabetically
-bitvec = "0.17"
+bitvec = "1.1"
 blstrs.workspace = true
 itertools.workspace = true
 ff.workspace = true
