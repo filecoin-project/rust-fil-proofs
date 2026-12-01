@@ -50,7 +50,7 @@ merkletree = "0.23.0"
 neptune = { version = "11.0.0", features = ["bls", "arity2", "arity4", "arity8", "arity11", "arity16", "arity24", "arity36"] }
 num_cpus = "1.10.1"
 pretty_assertions = "1.2.0"
-rand = "0.8"
+rand = "0.10"
 rand_xorshift = "0.3.0"
 rayon = "1.3.0"
 serde = "1.0"
