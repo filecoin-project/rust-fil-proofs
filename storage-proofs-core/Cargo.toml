@@ -14,7 +14,7 @@ bench = false
 [dependencies]
 filecoin-hashers = { workspace = true, features = ["sha256", "poseidon"] }
 # Sorted alphabetically
-aes = "0.8.1"
+aes = "0.9.4"
 anyhow.workspace = true
 bellperson.workspace = true
 blake2b_simd.workspace = true
