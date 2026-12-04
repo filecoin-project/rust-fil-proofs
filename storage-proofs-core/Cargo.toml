@@ -34,7 +34,7 @@ memmap2.workspace = true
 merkletree.workspace = true
 num_cpus.workspace = true
 rand.workspace = true
-rand_chacha = "0.3"
+rand_chacha = "0.9"
 rayon.workspace = true
 semver = "1.0.6"
 serde = { workspace = true, features = ["derive"]}
