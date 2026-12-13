@@ -36,8 +36,8 @@ pub struct Fr32Reader<R> {
     out_buffer: [u128; NUM_U128S_PER_BLOCK],
     /// The current offset into the `out_buffer` in bytes.
     out_offset: usize,
-    /// How many `Fr32`s are available in the `out_buffer`.
-    available_frs: usize,
+    /// How many bytes are left to read from the `out_buffer`, starting at `out_offset`.
+    available_bytes: usize,
     /// Are we done reading?
     done: bool,
 }
@@ -64,7 +64,7 @@ impl<R: Read> Fr32Reader<R> {
             in_buffer: AlignedBuffer([0; NUM_BYTES_IN_BLOCK + 1]),
             out_buffer: [0; NUM_U128S_PER_BLOCK],
             out_offset: 0,
-            available_frs: 0,
+            available_bytes: 0,
             done: false,
         }
     }
@@ -147,8 +147,8 @@ impl<R: Read> Read for Fr32Reader<R> {
         let bytes_to_read = target.len();
 
         while bytes_read < bytes_to_read {
-            // Load and process the next block, if no Frs are available anymore.
-            if self.available_frs == 0 {
+            // Load and process the next block, if no bytes are available anymore.
+            if self.available_bytes == 0 {
                 let bytes_read = self.fill_in_buffer()?;
 
                 // All data was read from the source, no new data in the buffer.
@@ -159,16 +159,14 @@ impl<R: Read> Read for Fr32Reader<R> {
 
                 self.process_block();
 
-                // Update state of how many new Frs are now available.
-                self.available_frs = div_ceil(bytes_read * 8, IN_BITS_FR);
+                // Update state of how many new bytes are now available.
+                self.available_bytes = div_ceil(bytes_read * 8, IN_BITS_FR) * (OUT_BITS_FR / 8);
             }
 
-            // Write out as many Frs as available and requested
+            // Write out as many bytes as available and requested
             {
-                let available_bytes = self.available_frs * (OUT_BITS_FR / 8);
-
                 let target_start = bytes_read;
-                let target_end = min(target_start + available_bytes, bytes_to_read);
+                let target_end = min(target_start + self.available_bytes, bytes_to_read);
                 let len = target_end - target_start;
 
                 let out_start = self.out_offset;
@@ -178,7 +176,7 @@ impl<R: Read> Read for Fr32Reader<R> {
                     .copy_from_slice(&self.out_buffer.as_byte_slice()[out_start..out_end]);
                 bytes_read += len;
                 self.out_offset += len;
-                self.available_frs -= div_ceil(len * 8, OUT_BITS_FR);
+                self.available_bytes -= len;
             }
         }
 
@@ -402,5 +400,32 @@ mod tests {
         assert_eq!(buf[68], 0x0f); // And here is the second.
 
         assert_eq!(buf.into_boxed_slice(), bit_vec_padding(source));
+    }
+
+    // The padded stream must not depend on the size of the buffers passed to `read`, including
+    // sizes that are not a multiple of the 32 byte Fr size.
+    #[test]
+    fn test_read_buffer_sizes() {
+        let source: Vec<u8> = (0..1016 + 40).map(|_| random::<u8>()).collect();
+        let expected = bit_vec_padding(source.clone());
+
+        for size in [1, 7, 31, 33, 100, 127, 129, 1000, 2000] {
+            let mut reader = Fr32Reader::new(Cursor::new(&source));
+            let mut padded = Vec::new();
+            let mut buf = vec![0u8; size];
+            loop {
+                let read = reader.read(&mut buf).expect("in-memory read failed");
+                if read == 0 {
+                    break;
+                }
+                padded.extend_from_slice(&buf[..read]);
+            }
+            assert_eq!(
+                padded.into_boxed_slice(),
+                expected,
+                "read buffer of {} bytes",
+                size
+            );
+        }
     }
 }
